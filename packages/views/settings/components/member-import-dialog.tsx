@@ -137,7 +137,7 @@ export function MemberImportDialog({ wsId, open, onOpenChange }: MemberImportDia
           {sourceId ? (
             candidatesQuery.isPending ? (
               <div className="flex justify-center py-6">
-                <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                <Loader2 className="size-4 animate-spin motion-reduce:animate-none text-muted-foreground" />
               </div>
             ) : candidates.length === 0 ? (
               <p className="py-4 text-center text-body text-muted-foreground">
