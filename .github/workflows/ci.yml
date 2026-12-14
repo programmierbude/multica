@@ -1,10 +1,10 @@
 name: CI
 
+# Fork: CI no longer runs on pushes, PRs or a schedule. release.yml calls it
+# before publishing, and it can be started by hand. Both run every scope
+# (the "full" path in scripts/ci-scope.mjs).
 on:
-  push:
-    branches: [main]
-  schedule:
-    - cron: "23 3 * * *"
+  workflow_call:
   workflow_dispatch:
 
 # Only a PR's runs supersede each other. A push filters paths against the
@@ -52,22 +52,13 @@ jobs:
       - name: Test CI selection
         run: node --test scripts/ci-scope.test.mjs
 
-      - name: Filter paths
-        id: filter
-        if: github.event_name == 'pull_request' || github.event_name == 'push'
-        uses: dorny/paths-filter@v3
-        with:
-          # Pushes compare before/head SHAs. PRs use the pull-request file API;
-          # paths-filter ignores base/ref for pull_request events.
-          base: ${{ github.event_name == 'push' && github.event.before || github.base_ref }}
-          ref: ${{ github.sha }}
-          filters: .github/ci-paths.json
-
       - name: Decide
         id: decide
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          FILTER_RESULTS: ${{ toJSON(steps.filter.outputs) }}
+          # A called workflow sees the caller's event (a tag push), which has
+          # no usable before-SHA to filter paths against; always validate all.
+          EVENT_NAME: workflow_dispatch
+          FILTER_RESULTS: "{}"
         run: node scripts/ci-scope.mjs decide
 
   sqlc-check:
